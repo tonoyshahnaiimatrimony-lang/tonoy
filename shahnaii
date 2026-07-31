@@ -1,0 +1,526 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+  #shz-root * { box-sizing: border-box; }
+  #shz-root {
+    --maroon-deep: #3B0A16;
+    --maroon: #5C1023;
+    --maroon-soft: #74172E;
+    --gold: #C9A24B;
+    --gold-light: #E4C978;
+    --marigold: #E08A2C;
+    --cream: #F6ECD9;
+    --cream-dim: #EFE0C4;
+    --ink: #2A0A12;
+    font-family: 'Poppins', sans-serif;
+    background: var(--maroon-deep);
+    color: var(--cream);
+    min-height: 100vh;
+  }
+  #shz-root .shz-serif { font-family: 'Cormorant Garamond', serif; }
+  #shz-root .shz-eyebrow {
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold-light); font-weight: 600;
+  }
+  #shz-root a { color: inherit; }
+  #shz-root .shz-btn {
+    font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 14px;
+    padding: 13px 26px; border-radius: 2px; border: 1px solid var(--gold);
+    background: var(--gold); color: var(--maroon-deep); cursor: pointer;
+    letter-spacing: 0.03em; transition: background 0.15s, color 0.15s;
+  }
+  #shz-root .shz-btn:hover { background: var(--gold-light); }
+  #shz-root .shz-btn.ghost {
+    background: transparent; color: var(--cream); border: 1px solid var(--gold);
+  }
+  #shz-root .shz-btn.ghost:hover { background: rgba(201,162,75,0.12); }
+  #shz-root .shz-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #shz-root .shz-card {
+    background: var(--maroon-soft);
+    border: 1px solid var(--gold);
+    position: relative;
+    padding: 26px 24px;
+  }
+  #shz-root .shz-card::before, #shz-root .shz-card::after {
+    content: ""; position: absolute; width: 10px; height: 10px;
+    border: 1px solid var(--gold);
+  }
+  #shz-root .shz-card::before { top: -4px; left: -4px; border-right: none; border-bottom: none; }
+  #shz-root .shz-card::after { bottom: -4px; right: -4px; border-left: none; border-top: none; }
+  #shz-root .shz-field { display: flex; flex-direction: column; gap: 6px; }
+  #shz-root .shz-field label { font-size: 12.5px; color: var(--gold-light); font-weight: 500; }
+  #shz-root .shz-input, #shz-root .shz-select, #shz-root textarea.shz-input {
+    font-family: 'Poppins', sans-serif; font-size: 14px;
+    background: var(--cream); color: var(--ink);
+    border: 1px solid var(--gold); border-radius: 2px; padding: 10px 12px;
+  }
+  #shz-root .shz-input:focus, #shz-root .shz-select:focus {
+    outline: none; box-shadow: 0 0 0 3px rgba(224,138,44,0.35);
+  }
+  #shz-root .shz-nav-link {
+    background: none; border: none; color: var(--cream); font-family: 'Poppins', sans-serif;
+    font-size: 14.5px; font-weight: 500; cursor: pointer; padding: 8px 4px;
+    border-bottom: 2px solid transparent;
+  }
+  #shz-root .shz-nav-link.active, #shz-root .shz-nav-link:hover { border-bottom: 2px solid var(--gold); color: var(--gold-light); }
+  #shz-root .shz-tag {
+    display: inline-block; font-size: 11.5px; padding: 3px 10px; border: 1px solid var(--gold);
+    border-radius: 20px; color: var(--gold-light); margin: 2px 4px 2px 0;
+  }
+  #shz-root .shz-error { color: #F2B6B6; font-size: 13px; }
+  #shz-root .shz-note { color: var(--cream-dim); font-size: 12.5px; opacity: 0.8; }
+  #shz-root .shz-divider-wrap { display: flex; justify-content: center; padding: 6px 0; }
+</style>
+
+<div id="shz-root">
+  <!-- NAV -->
+  <div style="border-bottom:1px solid var(--gold); position:sticky; top:0; background:var(--maroon-deep); z-index:20;">
+    <div style="max-width:1080px;margin:0 auto;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;align-items:baseline;gap:10px;cursor:pointer;" data-action="go-home">
+        <span class="shz-serif" style="font-size:28px;font-weight:700;color:var(--gold-light);">Shahnaii</span>
+        <span style="font-size:11.5px;letter-spacing:0.18em;text-transform:uppercase;color:var(--cream-dim);">Matrimonial Services</span>
+      </div>
+      <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;">
+        <button class="shz-nav-link" data-view="home">Home</button>
+        <button class="shz-nav-link" data-view="browse">Browse Matches</button>
+        <button class="shz-nav-link" data-view="register">Register</button>
+        <span id="shz-auth-nav"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="shz-view"></div>
+
+  <!-- FOOTER -->
+  <div style="border-top:1px solid var(--gold); margin-top:40px;">
+    <div style="max-width:1080px;margin:0 auto;padding:32px 28px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div style="max-width:420px;">
+        <div class="shz-serif" style="font-size:22px;color:var(--gold-light);margin-bottom:8px;">Shahnaii</div>
+        <div class="shz-note">A pan-India matrimonial platform welcoming every community, caste and mother tongue. Every union begins with a shared song.</div>
+      </div>
+      <div>
+        <div class="shz-eyebrow" style="margin-bottom:8px;">Reach</div>
+        <div class="shz-note">All 28 states &amp; 8 union territories · 20+ mother tongues supported</div>
+      </div>
+    </div>
+    <div style="max-width:1080px;margin:0 auto;padding:0 28px 24px;">
+      <div class="shz-note">This is a prototype build: accounts and profiles are stored for demonstration only, using simple in-browser storage rather than a production-grade secure server. Please don't submit real personal details here.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_USERS = "shahnaii:users";
+  const STORAGE_PROFILES = "shahnaii:profiles";
+  const STORAGE_SESSION_KEY = "shahnaii_session_email";
+
+  const RELIGIONS = ["Hindu", "Muslim", "Christian", "Sikh", "Jain", "Buddhist", "Parsi", "Jewish", "Other"];
+  const LANGUAGES = ["Assamese","Bengali","Bodo","Dogri","Gujarati","Hindi","Kannada","Kashmiri","Konkani","Maithili","Malayalam","Manipuri","Marathi","Nepali","Odia","Punjabi","Sanskrit","Santali","Sindhi","Tamil","Telugu","Urdu","English","Other"];
+  const STATES = ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman & Nicobar Islands","Chandigarh","Dadra & Nagar Haveli and Daman & Diu","Delhi (NCT)","Jammu & Kashmir","Ladakh","Lakshadweep","Puducherry"];
+
+  const state = {
+    view: "home",
+    users: [],
+    profiles: [],
+    sessionEmail: null,
+    browseFilters: { lookingFor: "", religion: "", tongue: "", stateName: "", caste: "", ageMin: "", ageMax: "" },
+    registerError: "",
+    loginError: "",
+    loading: true,
+  };
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function ageFromDOB(dob) {
+    if (!dob) return "";
+    const d = new Date(dob);
+    if (isNaN(d)) return "";
+    const diff = Date.now() - d.getTime();
+    return Math.floor(diff / (365.25 * 24 * 3600 * 1000));
+  }
+  function optionList(arr, selected) {
+    return arr.map((v) => `<option value="${esc(v)}" ${v === selected ? "selected" : ""}>${esc(v)}</option>`).join("");
+  }
+
+  async function persistUsers(list) {
+    state.users = list;
+    try { await window.storage.set(STORAGE_USERS, JSON.stringify(list), true); } catch (e) { console.error("save users failed", e); }
+  }
+  async function persistProfiles(list) {
+    state.profiles = list;
+    try { await window.storage.set(STORAGE_PROFILES, JSON.stringify(list), true); } catch (e) { console.error("save profiles failed", e); }
+  }
+
+  function currentUser() { return state.users.find((u) => u.email === state.sessionEmail) || null; }
+  function currentProfile() { const u = currentUser(); return u ? state.profiles.find((p) => p.userId === u.id) : null; }
+
+  function setView(v) { state.view = v; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
+
+  // ---------- Shared decorative pieces ----------
+
+  function ribbonDivider() {
+    return `
+      <div class="shz-divider-wrap">
+        <svg width="220" height="20" viewBox="0 0 220 20" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="10" x2="85" y2="10" stroke="var(--gold)" stroke-width="1"/>
+          <circle cx="110" cy="10" r="4" fill="var(--marigold)"/>
+          <circle cx="97" cy="10" r="2.5" fill="var(--gold)"/>
+          <circle cx="123" cy="10" r="2.5" fill="var(--gold)"/>
+          <line x1="135" y1="10" x2="220" y2="10" stroke="var(--gold)" stroke-width="1"/>
+        </svg>
+      </div>`;
+  }
+
+  function shehnaiArt() {
+    return `
+    <svg viewBox="0 0 240 260" width="100%" height="auto" style="max-width:260px;" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke="var(--gold-light)" stroke-width="2.2" stroke-linecap="round">
+        <path d="M120 12 L102 190 Q120 214 138 190 Z"/>
+        <line x1="112" y1="60" x2="128" y2="60"/>
+        <line x1="110" y1="86" x2="130" y2="86"/>
+        <line x1="108" y1="112" x2="132" y2="112"/>
+        <line x1="106" y1="138" x2="134" y2="138"/>
+        <path d="M92 190 Q120 246 148 190" />
+        <path d="M60 230 Q120 260 180 230" stroke="var(--marigold)" stroke-width="1.6" opacity="0.85"/>
+      </g>
+      <g fill="var(--marigold)" opacity="0.9">
+        <circle cx="55" cy="222" r="3"/>
+        <circle cx="90" cy="242" r="2.5"/>
+        <circle cx="150" cy="242" r="2.5"/>
+        <circle cx="185" cy="222" r="3"/>
+      </g>
+    </svg>`;
+  }
+
+  // ---------- Views ----------
+
+  function renderNav() {
+    document.querySelectorAll(".shz-nav-link[data-view]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === state.view);
+    });
+    const authNav = document.getElementById("shz-auth-nav");
+    if (state.sessionEmail) {
+      authNav.innerHTML = `
+        <button class="shz-nav-link" data-view="dashboard">My Profile</button>
+        <button class="shz-btn ghost" style="padding:8px 16px;font-size:13px;" data-action="logout">Log out</button>`;
+    } else {
+      authNav.innerHTML = `<button class="shz-nav-link" data-view="login">Login</button>`;
+    }
+  }
+
+  function renderHome() {
+    return `
+      <div style="max-width:1080px;margin:0 auto;padding:56px 28px 20px;display:flex;gap:40px;align-items:center;flex-wrap:wrap;">
+        <div style="flex:1;min-width:280px;">
+          <div class="shz-eyebrow">Pan-India · Every Community · Every Mother Tongue</div>
+          <div class="shz-serif" style="font-size:46px;font-weight:700;line-height:1.15;margin:14px 0;color:var(--cream);">Where every union<br/>begins with a shared song.</div>
+          <div style="font-size:15px;line-height:1.7;color:var(--cream-dim);max-width:480px;">Shahnaii brings families together across all 28 states, every caste, and more than twenty mother tongues — one platform, one trusted place to begin a lifetime.</div>
+          <div style="display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;">
+            <button class="shz-btn" data-view="register">Create Your Profile</button>
+            <button class="shz-btn ghost" data-view="browse">Browse Matches</button>
+          </div>
+        </div>
+        <div style="flex:0 0 auto;text-align:center;">${shehnaiArt()}</div>
+      </div>
+      ${ribbonDivider()}
+      <div style="max-width:1080px;margin:0 auto;padding:20px 28px 50px;">
+        <div class="shz-eyebrow" style="text-align:center;display:block;margin-bottom:18px;">Our Promise</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;">
+          <div class="shz-card">
+            <div class="shz-serif" style="font-size:20px;color:var(--gold-light);margin-bottom:6px;">Pan-India Reach</div>
+            <div class="shz-note">Families from every state and union territory, in one shared directory.</div>
+          </div>
+          <div class="shz-card">
+            <div class="shz-serif" style="font-size:20px;color:var(--gold-light);margin-bottom:6px;">Every Community Welcome</div>
+            <div class="shz-note">All castes and religions are welcome to register and search freely.</div>
+          </div>
+          <div class="shz-card">
+            <div class="shz-serif" style="font-size:20px;color:var(--gold-light);margin-bottom:6px;">Every Mother Tongue</div>
+            <div class="shz-note">Search by the language spoken at home, from Assamese to Urdu.</div>
+          </div>
+          <div class="shz-card">
+            <div class="shz-serif" style="font-size:20px;color:var(--gold-light);margin-bottom:6px;">Private by Default</div>
+            <div class="shz-note">Full contact details stay hidden until you register and sign in.</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function profileCard(p, unlocked) {
+    const age = ageFromDOB(p.dob);
+    return `
+      <div class="shz-card">
+        <div class="shz-serif" style="font-size:20px;color:var(--gold-light);">${esc(p.name)}${age ? `, ${age}` : ""}</div>
+        <div class="shz-note" style="margin:4px 0 10px;">${esc(p.city)}, ${esc(p.stateName)}</div>
+        <div>
+          <span class="shz-tag">${esc(p.religion)}</span>
+          ${p.caste ? `<span class="shz-tag">${esc(p.caste)}</span>` : ""}
+          <span class="shz-tag">${esc(p.tongue)}</span>
+        </div>
+        <div style="font-size:13.5px;color:var(--cream-dim);margin-top:10px;">${esc(p.profession)}${p.education ? " · " + esc(p.education) : ""}</div>
+        ${unlocked
+          ? `<div style="margin-top:12px;font-size:13.5px;border-top:1px solid var(--gold);padding-top:10px;">
+              <div>${esc(p.about || "")}</div>
+              <div class="shz-note" style="margin-top:8px;">Contact: ${esc(p.phone || "—")} · ${esc(p.email || "—")}</div>
+            </div>`
+          : `<div class="shz-note" style="margin-top:12px;border-top:1px solid var(--gold);padding-top:10px;">Sign in to view full details and contact info.</div>`
+        }
+      </div>`;
+  }
+
+  function renderBrowse() {
+    const f = state.browseFilters;
+    const unlocked = !!state.sessionEmail;
+    const filtered = state.profiles.filter((p) => {
+      const age = ageFromDOB(p.dob);
+      if (f.lookingFor && p.gender !== f.lookingFor) return false;
+      if (f.religion && p.religion !== f.religion) return false;
+      if (f.tongue && p.tongue !== f.tongue) return false;
+      if (f.stateName && p.stateName !== f.stateName) return false;
+      if (f.caste && !(p.caste || "").toLowerCase().includes(f.caste.toLowerCase())) return false;
+      if (f.ageMin && age !== "" && age < Number(f.ageMin)) return false;
+      if (f.ageMax && age !== "" && age > Number(f.ageMax)) return false;
+      return true;
+    });
+
+    return `
+      <div style="max-width:1080px;margin:0 auto;padding:40px 28px;">
+        <div class="shz-eyebrow">Browse</div>
+        <div class="shz-serif" style="font-size:32px;color:var(--cream);margin:6px 0 20px;">Find a Match</div>
+        <div class="shz-card" style="margin-bottom:24px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;">
+            <div class="shz-field"><label>Looking for</label>
+              <select class="shz-select" id="shz-f-lookingFor">
+                <option value="">Any</option>
+                <option value="Bride" ${f.lookingFor === "Bride" ? "selected" : ""}>Bride</option>
+                <option value="Groom" ${f.lookingFor === "Groom" ? "selected" : ""}>Groom</option>
+              </select>
+            </div>
+            <div class="shz-field"><label>Religion</label>
+              <select class="shz-select" id="shz-f-religion"><option value="">Any</option>${optionList(RELIGIONS, f.religion)}</select>
+            </div>
+            <div class="shz-field"><label>Mother tongue</label>
+              <select class="shz-select" id="shz-f-tongue"><option value="">Any</option>${optionList(LANGUAGES, f.tongue)}</select>
+            </div>
+            <div class="shz-field"><label>State</label>
+              <select class="shz-select" id="shz-f-state"><option value="">Any</option>${optionList(STATES, f.stateName)}</select>
+            </div>
+            <div class="shz-field"><label>Caste (optional)</label>
+              <input class="shz-input" id="shz-f-caste" value="${esc(f.caste)}" placeholder="Type to filter" />
+            </div>
+            <div class="shz-field"><label>Age min</label><input class="shz-input" id="shz-f-agemin" type="number" min="18" value="${esc(f.ageMin)}" /></div>
+            <div class="shz-field"><label>Age max</label><input class="shz-input" id="shz-f-agemax" type="number" min="18" value="${esc(f.ageMax)}" /></div>
+          </div>
+        </div>
+
+        ${!unlocked ? `<div class="shz-note" style="margin-bottom:16px;">Browsing as a guest — <button class="shz-nav-link" style="padding:0;" data-view="login">log in</button> or <button class="shz-nav-link" style="padding:0;" data-view="register">register</button> to see full contact details.</div>` : ""}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+          ${filtered.length === 0 ? `<div class="shz-note">No profiles match those filters yet.</div>` : filtered.map((p) => profileCard(p, unlocked)).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRegister() {
+    return `
+      <div style="max-width:640px;margin:0 auto;padding:40px 28px 60px;">
+        <div class="shz-eyebrow">Begin Your Story</div>
+        <div class="shz-serif" style="font-size:32px;color:var(--cream);margin:6px 0 20px;">Create Your Profile</div>
+        <form id="shz-register-form" class="shz-card" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="shz-field" style="grid-column:1/-1;"><label>Full name</label><input class="shz-input" id="shz-r-name" required /></div>
+          <div class="shz-field"><label>Gender</label>
+            <select class="shz-select" id="shz-r-gender" required>
+              <option value="">Select</option><option value="Bride">Bride</option><option value="Groom">Groom</option>
+            </select>
+          </div>
+          <div class="shz-field"><label>Date of birth</label><input class="shz-input" id="shz-r-dob" type="date" required /></div>
+          <div class="shz-field"><label>Religion</label><select class="shz-select" id="shz-r-religion" required><option value="">Select</option>${optionList(RELIGIONS)}</select></div>
+          <div class="shz-field"><label>Caste (optional)</label><input class="shz-input" id="shz-r-caste" placeholder="Optional" /></div>
+          <div class="shz-field"><label>Mother tongue</label><select class="shz-select" id="shz-r-tongue" required><option value="">Select</option>${optionList(LANGUAGES)}</select></div>
+          <div class="shz-field"><label>State</label><select class="shz-select" id="shz-r-state" required><option value="">Select</option>${optionList(STATES)}</select></div>
+          <div class="shz-field" style="grid-column:1/-1;"><label>City</label><input class="shz-input" id="shz-r-city" required /></div>
+          <div class="shz-field"><label>Highest education</label><input class="shz-input" id="shz-r-education" /></div>
+          <div class="shz-field"><label>Profession</label><input class="shz-input" id="shz-r-profession" /></div>
+          <div class="shz-field" style="grid-column:1/-1;"><label>About me</label><textarea class="shz-input" id="shz-r-about" rows="3"></textarea></div>
+          <div class="shz-field"><label>Phone</label><input class="shz-input" id="shz-r-phone" /></div>
+          <div class="shz-field"><label>Email</label><input class="shz-input" id="shz-r-email" type="email" required /></div>
+          <div class="shz-field"><label>Password</label><input class="shz-input" id="shz-r-password" type="password" required /></div>
+          <div class="shz-field"><label>Confirm password</label><input class="shz-input" id="shz-r-password2" type="password" required /></div>
+          <div style="grid-column:1/-1;">
+            ${state.registerError ? `<div class="shz-error" style="margin-bottom:10px;">${esc(state.registerError)}</div>` : ""}
+            <button class="shz-btn" type="submit">Create Profile</button>
+            <span class="shz-note" style="margin-left:10px;">Already registered? <button type="button" class="shz-nav-link" style="padding:0;" data-view="login">Log in</button></span>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  function renderLogin() {
+    return `
+      <div style="max-width:420px;margin:0 auto;padding:50px 28px 80px;">
+        <div class="shz-eyebrow">Welcome Back</div>
+        <div class="shz-serif" style="font-size:32px;color:var(--cream);margin:6px 0 20px;">Log In</div>
+        <form id="shz-login-form" class="shz-card" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="shz-field"><label>Email</label><input class="shz-input" id="shz-l-email" type="email" required /></div>
+          <div class="shz-field"><label>Password</label><input class="shz-input" id="shz-l-password" type="password" required /></div>
+          ${state.loginError ? `<div class="shz-error">${esc(state.loginError)}</div>` : ""}
+          <button class="shz-btn" type="submit">Log In</button>
+          <span class="shz-note">No profile yet? <button type="button" class="shz-nav-link" style="padding:0;" data-view="register">Register here</button></span>
+        </form>
+      </div>
+    `;
+  }
+
+  function renderDashboard() {
+    const p = currentProfile();
+    if (!p) return `<div style="max-width:640px;margin:0 auto;padding:50px 28px;">${renderLogin()}</div>`;
+    const age = ageFromDOB(p.dob);
+    return `
+      <div style="max-width:640px;margin:0 auto;padding:50px 28px 80px;">
+        <div class="shz-eyebrow">My Profile</div>
+        <div class="shz-serif" style="font-size:32px;color:var(--cream);margin:6px 0 20px;">${esc(p.name)}</div>
+        <div class="shz-card">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;font-size:14px;">
+            <div><span class="shz-note">Looking to be listed as</span><br/>${esc(p.gender)}</div>
+            <div><span class="shz-note">Age</span><br/>${age || "—"}</div>
+            <div><span class="shz-note">Religion</span><br/>${esc(p.religion)}</div>
+            <div><span class="shz-note">Caste</span><br/>${esc(p.caste) || "—"}</div>
+            <div><span class="shz-note">Mother tongue</span><br/>${esc(p.tongue)}</div>
+            <div><span class="shz-note">Location</span><br/>${esc(p.city)}, ${esc(p.stateName)}</div>
+            <div><span class="shz-note">Education</span><br/>${esc(p.education) || "—"}</div>
+            <div><span class="shz-note">Profession</span><br/>${esc(p.profession) || "—"}</div>
+            <div style="grid-column:1/-1;"><span class="shz-note">About</span><br/>${esc(p.about) || "—"}</div>
+            <div><span class="shz-note">Phone</span><br/>${esc(p.phone) || "—"}</div>
+            <div><span class="shz-note">Email</span><br/>${esc(p.email)}</div>
+          </div>
+          <div style="margin-top:18px;display:flex;gap:10px;">
+            <button class="shz-btn ghost" data-action="delete-profile">Delete my profile</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    renderNav();
+    const el = document.getElementById("shz-view");
+    if (state.loading) { el.innerHTML = `<div style="padding:60px 28px;text-align:center;" class="shz-note">Loading Shahnaii…</div>`; return; }
+    if (state.view === "home") el.innerHTML = renderHome();
+    else if (state.view === "browse") el.innerHTML = renderBrowse();
+    else if (state.view === "register") el.innerHTML = renderRegister();
+    else if (state.view === "login") el.innerHTML = renderLogin();
+    else if (state.view === "dashboard") el.innerHTML = renderDashboard();
+  }
+
+  // ---------- Events ----------
+
+  document.addEventListener("click", (e) => {
+    const navBtn = e.target.closest("[data-view]");
+    if (navBtn) { setView(navBtn.dataset.view); return; }
+    const actionBtn = e.target.closest("[data-action]");
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.action;
+    if (action === "go-home") setView("home");
+    else if (action === "logout") { state.sessionEmail = null; setView("home"); }
+    else if (action === "delete-profile") {
+      const u = currentUser();
+      if (u) {
+        persistProfiles(state.profiles.filter((p) => p.userId !== u.id));
+        persistUsers(state.users.filter((usr) => usr.id !== u.id));
+      }
+      state.sessionEmail = null;
+      setView("home");
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    const map = {
+      "shz-f-caste": ["browseFilters", "caste"],
+      "shz-f-agemin": ["browseFilters", "ageMin"],
+      "shz-f-agemax": ["browseFilters", "ageMax"],
+    };
+    if (map[t.id]) { state[map[t.id][0]][map[t.id][1]] = t.value; render(); }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    const map = {
+      "shz-f-lookingFor": ["browseFilters", "lookingFor"],
+      "shz-f-religion": ["browseFilters", "religion"],
+      "shz-f-tongue": ["browseFilters", "tongue"],
+      "shz-f-state": ["browseFilters", "stateName"],
+    };
+    if (map[t.id]) { state[map[t.id][0]][map[t.id][1]] = t.value; render(); }
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.id === "shz-register-form") {
+      e.preventDefault();
+      const email = document.getElementById("shz-r-email").value.trim().toLowerCase();
+      const password = document.getElementById("shz-r-password").value;
+      const password2 = document.getElementById("shz-r-password2").value;
+      if (password !== password2) { state.registerError = "Passwords do not match."; render(); return; }
+      if (password.length < 6) { state.registerError = "Password should be at least 6 characters."; render(); return; }
+      if (state.users.some((u) => u.email === email)) { state.registerError = "An account with this email already exists."; render(); return; }
+
+      const userId = uid();
+      const newUser = { id: userId, email, password: btoa(password) };
+      const profile = {
+        id: uid(), userId,
+        name: document.getElementById("shz-r-name").value.trim(),
+        gender: document.getElementById("shz-r-gender").value,
+        dob: document.getElementById("shz-r-dob").value,
+        religion: document.getElementById("shz-r-religion").value,
+        caste: document.getElementById("shz-r-caste").value.trim(),
+        tongue: document.getElementById("shz-r-tongue").value,
+        stateName: document.getElementById("shz-r-state").value,
+        city: document.getElementById("shz-r-city").value.trim(),
+        education: document.getElementById("shz-r-education").value.trim(),
+        profession: document.getElementById("shz-r-profession").value.trim(),
+        about: document.getElementById("shz-r-about").value.trim(),
+        phone: document.getElementById("shz-r-phone").value.trim(),
+        email,
+      };
+      persistUsers([...state.users, newUser]);
+      persistProfiles([...state.profiles, profile]);
+      state.registerError = "";
+      state.sessionEmail = email;
+      setView("dashboard");
+    } else if (e.target.id === "shz-login-form") {
+      e.preventDefault();
+      const email = document.getElementById("shz-l-email").value.trim().toLowerCase();
+      const password = document.getElementById("shz-l-password").value;
+      const user = state.users.find((u) => u.email === email);
+      if (!user || user.password !== btoa(password)) { state.loginError = "Incorrect email or password."; render(); return; }
+      state.loginError = "";
+      state.sessionEmail = email;
+      setView("dashboard");
+    }
+  });
+
+  // ---------- Boot ----------
+
+  async function boot() {
+    try {
+      const [usersRes, profilesRes] = await Promise.allSettled([
+        window.storage.get(STORAGE_USERS, true),
+        window.storage.get(STORAGE_PROFILES, true),
+      ]);
+      if (usersRes.status === "fulfilled" && usersRes.value) state.users = JSON.parse(usersRes.value.value);
+      if (profilesRes.status === "fulfilled" && profilesRes.value) state.profiles = JSON.parse(profilesRes.value.value);
+    } catch (e) {
+      console.error("load failed", e);
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+
+  boot();
+})();
+</script>
