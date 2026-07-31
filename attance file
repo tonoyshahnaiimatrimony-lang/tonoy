@@ -1,0 +1,521 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  #al-root * { box-sizing: border-box; }
+  #al-root {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: #EFEBE2;
+    color: #1A2333;
+    min-height: 100vh;
+    padding: 0 0 3rem;
+  }
+  .al-mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  .al-serif { font-family: 'IBM Plex Serif', serif; }
+  .al-input, .al-select {
+    font-family: 'IBM Plex Sans', sans-serif;
+    border: 1px solid #D2CBB8;
+    background: #fff;
+    border-radius: 3px;
+    padding: 7px 9px;
+    font-size: 14px;
+    color: #1A2333;
+  }
+  .al-input:focus, .al-select:focus {
+    outline: none;
+    border-color: #B8863B;
+    box-shadow: 0 0 0 3px #F5E9D3;
+  }
+  .al-btn {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 500;
+    font-size: 13.5px;
+    border-radius: 3px;
+    padding: 9px 16px;
+    border: 1px solid #1A2333;
+    background: #1A2333;
+    color: #EFEBE2;
+    cursor: pointer;
+  }
+  .al-btn:hover { background: #2a374f; }
+  .al-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .al-btn.secondary { background: transparent; color: #1A2333; border: 1px solid #D2CBB8; }
+  .al-btn.secondary:hover { background: #E6E0D2; }
+  .al-btn.danger { background: transparent; color: #A24738; border: 1px solid #A24738; }
+  .al-btn.danger:hover { background: #F1E1DC; }
+  .al-tab {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    padding: 10px 4px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #7A7264;
+    cursor: pointer;
+  }
+  .al-tab.active { color: #1A2333; border-bottom: 2px solid #B8863B; }
+  .al-table { width: 100%; border-collapse: collapse; }
+  .al-table th {
+    text-align: left;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #7A7264;
+    font-weight: 500;
+    padding: 8px 10px;
+    border-bottom: 1px solid #1A2333;
+  }
+  .al-table td { padding: 9px 10px; border-bottom: 1px solid #D2CBB8; font-size: 14px; }
+  .al-table tr:hover td { background: rgba(184,134,59,0.06); }
+  .al-badge { display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .al-field { display: flex; flex-direction: column; gap: 4px; }
+  .al-field label { font-size: 12px; color: #7A7264; }
+  .al-card { background: #fff; border: 1px solid #D2CBB8; border-radius: 6px; padding: 14px 16px; }
+</style>
+
+<div id="al-root">
+  <div style="background:#1A2333;color:#EFEBE2;padding:0 0 18px;position:relative;">
+    <div id="al-punch" style="display:flex;justify-content:space-between;padding:2px 32px 0;"></div>
+    <div style="max-width:980px;margin:0 auto;padding:18px 32px 0;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div class="al-serif" style="font-size:26px;font-weight:700;letter-spacing:0.02em;">Attendance Ledger</div>
+        <div id="al-subtitle" style="font-size:13px;color:#D9AF6F;margin-top:2px;"></div>
+      </div>
+      <div style="text-align:right;">
+        <div id="al-clock" class="al-mono" style="font-size:24px;font-weight:500;"></div>
+        <div id="al-date" style="font-size:12.5px;color:#D9AF6F;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:980px;margin:0 auto;padding:0 32px;">
+    <div style="display:flex;gap:24px;border-bottom:1px solid #D2CBB8;margin-top:20px;align-items:center;">
+      <button class="al-tab" data-tab="team">Team</button>
+      <button class="al-tab" data-tab="log">Daily log</button>
+      <button class="al-tab" data-tab="report">Payroll report</button>
+      <div style="margin-left:auto;"><span id="al-savenote"></span></div>
+    </div>
+    <div id="al-content" style="padding:24px 0;"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_EMP = "attendance_ledger:employees";
+  const STORAGE_REC = "attendance_ledger:records";
+
+  const STATUS_META = {
+    present: { label: "Present", color: "#3F6A49", bg: "#E4EBDF" },
+    absent: { label: "Absent", color: "#A24738", bg: "#F1E1DC" },
+    leave: { label: "Leave", color: "#B8863B", bg: "#F5E9D3" },
+  };
+
+  const state = {
+    tab: "team",
+    employees: [],
+    records: [],
+    loading: true,
+    empForm: { name: "", role: "", rate: "" },
+    editingEmpId: null,
+    teamSearch: "",
+    logDate: new Date().toISOString().slice(0, 10),
+    logSearch: "",
+    logDraft: {},
+    rangeFrom: (function () { const d = new Date(); d.setDate(1); return d.toISOString().slice(0, 10); })(),
+    rangeTo: new Date().toISOString().slice(0, 10),
+  };
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function calcHours(timeIn, timeOut) {
+    if (!timeIn || !timeOut) return 0;
+    const [ih, im] = timeIn.split(":").map(Number);
+    const [oh, om] = timeOut.split(":").map(Number);
+    let start = ih * 60 + im;
+    let end = oh * 60 + om;
+    if (end <= start) end += 24 * 60;
+    return Math.round(((end - start) / 60) * 100) / 100;
+  }
+
+  function money(n) {
+    return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  }
+  function fmtHours(n) { return (Math.round((n || 0) * 100) / 100).toFixed(2); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  async function persistEmployees(list) {
+    state.employees = list;
+    try { await window.storage.set(STORAGE_EMP, JSON.stringify(list)); } catch (e) { console.error("Save employees failed", e); }
+  }
+  async function persistRecords(list) {
+    state.records = list;
+    try { await window.storage.set(STORAGE_REC, JSON.stringify(list)); } catch (e) { console.error("Save records failed", e); }
+  }
+
+  let saveTimer = null;
+  function flashSaved(msg) {
+    const el = document.getElementById("al-savenote");
+    el.innerHTML = `<span class="al-badge" style="background:#E4EBDF;color:#3F6A49;">${esc(msg)}</span>`;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { el.innerHTML = ""; }, 2200);
+  }
+
+  function rebuildLogDraft() {
+    const draft = {};
+    state.employees.forEach((emp) => {
+      const rec = state.records.find((r) => r.employeeId === emp.id && r.date === state.logDate);
+      draft[emp.id] = rec
+        ? { timeIn: rec.timeIn || "", timeOut: rec.timeOut || "", status: rec.status }
+        : { timeIn: "", timeOut: "", status: "present" };
+    });
+    state.logDraft = draft;
+  }
+
+  function computeReport() {
+    const inRange = state.records.filter((r) => r.date >= state.rangeFrom && r.date <= state.rangeTo);
+    return state.employees
+      .map((emp) => {
+        const empRecs = inRange.filter((r) => r.employeeId === emp.id);
+        const present = empRecs.filter((r) => r.status === "present");
+        const absent = empRecs.filter((r) => r.status === "absent").length;
+        const leave = empRecs.filter((r) => r.status === "leave").length;
+        const hours = present.reduce((sum, r) => sum + calcHours(r.timeIn, r.timeOut), 0);
+        const pay = hours * emp.rate;
+        return { emp, daysPresent: present.length, absent, leave, hours, pay };
+      })
+      .sort((a, b) => a.emp.name.localeCompare(b.emp.name));
+  }
+
+  // ---------- Rendering ----------
+
+  function renderHeader() {
+    const holes = Array.from({ length: 26 }).map(() =>
+      `<div style="width:7px;height:7px;border-radius:50%;background:#EFEBE2;margin-top:6px;"></div>`
+    ).join("");
+    document.getElementById("al-punch").innerHTML = holes;
+    document.getElementById("al-subtitle").textContent = `${state.employees.length} on record · time-and-wage tracking`;
+
+    document.querySelectorAll(".al-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === state.tab);
+    });
+  }
+
+  function tickClock() {
+    const now = new Date();
+    document.getElementById("al-clock").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    document.getElementById("al-date").textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function render() {
+    renderHeader();
+    const content = document.getElementById("al-content");
+    if (state.loading) {
+      content.innerHTML = `<div style="padding:40px 0;color:#7A7264;">Loading ledger…</div>`;
+      return;
+    }
+    if (state.tab === "team") content.innerHTML = renderTeam();
+    else if (state.tab === "log") content.innerHTML = renderLog();
+    else content.innerHTML = renderReport();
+  }
+
+  function renderTeam() {
+    const filtered = state.employees.filter((e) => (e.name + e.role).toLowerCase().includes(state.teamSearch.toLowerCase()));
+    const rows = filtered.length === 0
+      ? `<tr><td colspan="4" style="color:#7A7264;padding:20px 10px;">No employees yet. Add the first one above.</td></tr>`
+      : filtered.map((emp) => `
+        <tr>
+          <td style="font-weight:500;">${esc(emp.name)}</td>
+          <td style="color:#7A7264;">${esc(emp.role) || "—"}</td>
+          <td class="al-mono">$${money(emp.rate)}/hr</td>
+          <td style="text-align:right;">
+            <button class="al-btn secondary" style="padding:5px 10px;margin-right:6px;" data-action="edit-emp" data-id="${emp.id}">Edit</button>
+            <button class="al-btn danger" style="padding:5px 10px;" data-action="delete-emp" data-id="${emp.id}">Remove</button>
+          </td>
+        </tr>`).join("");
+
+    return `
+      <form id="al-emp-form" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-end;background:#fff;border:1px solid #D2CBB8;border-radius:6px;padding:16px;">
+        <div class="al-field">
+          <label>Full name</label>
+          <input class="al-input" style="width:190px;" id="al-emp-name" value="${esc(state.empForm.name)}" placeholder="Jordan Blake" required />
+        </div>
+        <div class="al-field">
+          <label>Role</label>
+          <input class="al-input" style="width:160px;" id="al-emp-role" value="${esc(state.empForm.role)}" placeholder="Cashier" />
+        </div>
+        <div class="al-field">
+          <label>Hourly rate</label>
+          <input class="al-input al-mono" style="width:110px;" id="al-emp-rate" type="number" min="0" step="0.01" value="${esc(state.empForm.rate)}" placeholder="18.50" required />
+        </div>
+        <button class="al-btn" type="submit">${state.editingEmpId ? "Save changes" : "Add employee"}</button>
+        ${state.editingEmpId ? `<button type="button" class="al-btn secondary" data-action="cancel-edit-emp">Cancel</button>` : ""}
+      </form>
+      <input class="al-input" style="width:260px;margin-bottom:12px;" id="al-team-search" placeholder="Search team…" value="${esc(state.teamSearch)}" />
+      <table class="al-table">
+        <thead><tr><th>Name</th><th>Role</th><th>Hourly rate</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderLog() {
+    if (state.employees.length === 0) {
+      return `
+        <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;">
+          <div class="al-field"><label>Date</label><input class="al-input al-mono" type="date" id="al-log-date" value="${state.logDate}" /></div>
+        </div>
+        <div style="color:#7A7264;">Add employees on the Team tab before logging attendance.</div>`;
+    }
+    const filtered = state.employees.filter((e) => (e.name + e.role).toLowerCase().includes(state.logSearch.toLowerCase()));
+    const rows = filtered.map((emp) => {
+      const d = state.logDraft[emp.id] || { timeIn: "", timeOut: "", status: "present" };
+      const hrs = d.status === "present" ? calcHours(d.timeIn, d.timeOut) : 0;
+      const disabled = d.status !== "present" ? "disabled" : "";
+      return `
+        <tr>
+          <td style="font-weight:500;">${esc(emp.name)}</td>
+          <td>
+            <select class="al-select" data-action="draft-status" data-id="${emp.id}">
+              <option value="present" ${d.status === "present" ? "selected" : ""}>Present</option>
+              <option value="absent" ${d.status === "absent" ? "selected" : ""}>Absent</option>
+              <option value="leave" ${d.status === "leave" ? "selected" : ""}>Leave</option>
+            </select>
+          </td>
+          <td><input class="al-input al-mono" type="time" ${disabled} value="${d.timeIn}" data-action="draft-timein" data-id="${emp.id}" /></td>
+          <td><input class="al-input al-mono" type="time" ${disabled} value="${d.timeOut}" data-action="draft-timeout" data-id="${emp.id}" /></td>
+          <td class="al-mono">${fmtHours(hrs)}</td>
+        </tr>`;
+    }).join("");
+
+    return `
+      <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;">
+        <div class="al-field"><label>Date</label><input class="al-input al-mono" type="date" id="al-log-date" value="${state.logDate}" /></div>
+        <input class="al-input" style="width:220px;" id="al-log-search" placeholder="Search team…" value="${esc(state.logSearch)}" />
+        <button class="al-btn" style="margin-left:auto;" data-action="save-day">Save day</button>
+      </div>
+      <table class="al-table">
+        <thead><tr><th>Name</th><th>Status</th><th>Time in</th><th>Time out</th><th>Hours</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderReport() {
+    const report = computeReport();
+    const grandTotal = report.reduce((s, r) => s + r.pay, 0);
+    const grandHours = report.reduce((s, r) => s + r.hours, 0);
+
+    const rows = report.length === 0
+      ? `<tr><td colspan="8" style="color:#7A7264;padding:20px 10px;">Nothing to report yet — add employees and log attendance first.</td></tr>`
+      : report.map((r) => `
+        <tr>
+          <td style="font-weight:500;">${esc(r.emp.name)}</td>
+          <td style="color:#7A7264;">${esc(r.emp.role) || "—"}</td>
+          <td class="al-mono">${r.daysPresent}</td>
+          <td class="al-mono">${r.absent}</td>
+          <td class="al-mono">${r.leave}</td>
+          <td class="al-mono">${fmtHours(r.hours)}</td>
+          <td class="al-mono">$${money(r.emp.rate)}</td>
+          <td class="al-mono" style="font-weight:500;">$${money(r.pay)}</td>
+        </tr>`).join("");
+
+    const foot = report.length > 0 ? `
+      <tfoot><tr>
+        <td style="font-weight:600;border-bottom:none;">Total</td>
+        <td style="border-bottom:none;"></td><td style="border-bottom:none;"></td>
+        <td style="border-bottom:none;"></td><td style="border-bottom:none;"></td>
+        <td class="al-mono" style="font-weight:600;border-bottom:none;">${fmtHours(grandHours)}</td>
+        <td style="border-bottom:none;"></td>
+        <td class="al-mono" style="font-weight:600;border-bottom:none;">$${money(grandTotal)}</td>
+      </tr></tfoot>` : "";
+
+    return `
+      <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;">
+        <div class="al-field"><label>From</label><input class="al-input al-mono" type="date" id="al-range-from" value="${state.rangeFrom}" /></div>
+        <div class="al-field"><label>To</label><input class="al-input al-mono" type="date" id="al-range-to" value="${state.rangeTo}" /></div>
+        <button class="al-btn" style="margin-left:auto;" data-action="export-excel" ${state.employees.length === 0 ? "disabled" : ""}>Export to Excel</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:12px;margin-bottom:20px;">
+        <div class="al-card"><div style="font-size:12px;color:#7A7264;">Total hours</div><div class="al-mono" style="font-size:22px;font-weight:500;">${fmtHours(grandHours)}</div></div>
+        <div class="al-card"><div style="font-size:12px;color:#7A7264;">Total payroll</div><div class="al-mono" style="font-size:22px;font-weight:500;color:#B8863B;">$${money(grandTotal)}</div></div>
+        <div class="al-card"><div style="font-size:12px;color:#7A7264;">Employees</div><div class="al-mono" style="font-size:22px;font-weight:500;">${state.employees.length}</div></div>
+      </div>
+      <table class="al-table">
+        <thead><tr><th>Name</th><th>Role</th><th>Present</th><th>Absent</th><th>Leave</th><th>Hours</th><th>Rate</th><th>Pay</th></tr></thead>
+        <tbody>${rows}</tbody>
+        ${foot}
+      </table>
+    `;
+  }
+
+  // ---------- Excel export ----------
+
+  function exportExcel() {
+    const report = computeReport();
+    const grandTotal = report.reduce((s, r) => s + r.pay, 0);
+    const grandHours = report.reduce((s, r) => s + r.hours, 0);
+
+    const wb = XLSX.utils.book_new();
+    const summaryRows = report.map((r) => ({
+      Employee: r.emp.name,
+      Role: r.emp.role,
+      "Hourly rate": r.emp.rate,
+      "Days present": r.daysPresent,
+      "Days absent": r.absent,
+      "Days on leave": r.leave,
+      "Total hours": Number(fmtHours(r.hours)),
+      "Total pay": Number(r.pay.toFixed(2)),
+    }));
+    summaryRows.push({
+      Employee: "TOTAL", Role: "", "Hourly rate": "", "Days present": "", "Days absent": "", "Days on leave": "",
+      "Total hours": Number(fmtHours(grandHours)), "Total pay": Number(grandTotal.toFixed(2)),
+    });
+    const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+    wsSummary["!cols"] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsSummary, "Payroll summary");
+
+    const detail = state.records
+      .filter((r) => r.date >= state.rangeFrom && r.date <= state.rangeTo)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+      .map((r) => {
+        const emp = state.employees.find((e) => e.id === r.employeeId);
+        const hrs = r.status === "present" ? calcHours(r.timeIn, r.timeOut) : 0;
+        return {
+          Date: r.date,
+          Employee: emp ? emp.name : "(removed)",
+          Status: STATUS_META[r.status] ? STATUS_META[r.status].label : r.status,
+          "Time in": r.timeIn || "",
+          "Time out": r.timeOut || "",
+          Hours: Number(fmtHours(hrs)),
+          "Pay for day": emp ? Number((hrs * emp.rate).toFixed(2)) : 0,
+        };
+      });
+    const wsDetail = XLSX.utils.json_to_sheet(detail);
+    wsDetail["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
+    XLSX.utils.book_append_sheet(wb, wsDetail, "Daily log");
+
+    XLSX.writeFile(wb, `payroll_${state.rangeFrom}_to_${state.rangeTo}.xlsx`);
+    flashSaved("Excel report downloaded");
+  }
+
+  // ---------- Event delegation ----------
+
+  document.querySelectorAll(".al-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  document.getElementById("al-content").addEventListener("submit", (e) => {
+    if (e.target.id === "al-emp-form") {
+      e.preventDefault();
+      const name = document.getElementById("al-emp-name").value.trim();
+      const role = document.getElementById("al-emp-role").value.trim();
+      const rate = parseFloat(document.getElementById("al-emp-rate").value);
+      if (!name || !rate || rate <= 0) return;
+      if (state.editingEmpId) {
+        const list = state.employees.map((emp) => emp.id === state.editingEmpId ? { ...emp, name, role, rate } : emp);
+        persistEmployees(list);
+        flashSaved("Employee updated");
+      } else {
+        const list = [...state.employees, { id: uid(), name, role, rate }];
+        persistEmployees(list);
+        flashSaved("Employee added");
+      }
+      state.empForm = { name: "", role: "", rate: "" };
+      state.editingEmpId = null;
+      render();
+    }
+  });
+
+  document.getElementById("al-content").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+
+    if (action === "edit-emp") {
+      const emp = state.employees.find((e2) => e2.id === id);
+      if (emp) {
+        state.editingEmpId = emp.id;
+        state.empForm = { name: emp.name, role: emp.role, rate: String(emp.rate) };
+        render();
+      }
+    } else if (action === "cancel-edit-emp") {
+      state.editingEmpId = null;
+      state.empForm = { name: "", role: "", rate: "" };
+      render();
+    } else if (action === "delete-emp") {
+      persistEmployees(state.employees.filter((e2) => e2.id !== id));
+      persistRecords(state.records.filter((r) => r.employeeId !== id));
+      if (state.editingEmpId === id) { state.editingEmpId = null; state.empForm = { name: "", role: "", rate: "" }; }
+      flashSaved("Employee removed");
+      render();
+    } else if (action === "save-day") {
+      const others = state.records.filter((r) => r.date !== state.logDate);
+      const newOnes = state.employees.map((emp) => {
+        const d = state.logDraft[emp.id] || { timeIn: "", timeOut: "", status: "present" };
+        return {
+          id: uid(), employeeId: emp.id, date: state.logDate, status: d.status,
+          timeIn: d.status === "present" ? d.timeIn : "",
+          timeOut: d.status === "present" ? d.timeOut : "",
+        };
+      });
+      persistRecords([...others, ...newOnes]);
+      flashSaved(`Attendance saved for ${state.logDate}`);
+      render();
+    } else if (action === "export-excel") {
+      exportExcel();
+    }
+  });
+
+  document.getElementById("al-content").addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "al-emp-name") { state.empForm.name = t.value; }
+    else if (t.id === "al-emp-role") { state.empForm.role = t.value; }
+    else if (t.id === "al-emp-rate") { state.empForm.rate = t.value; }
+    else if (t.id === "al-team-search") { state.teamSearch = t.value; render(); }
+    else if (t.id === "al-log-search") { state.logSearch = t.value; render(); }
+    else if (t.id === "al-log-date") { state.logDate = t.value; rebuildLogDraft(); render(); }
+    else if (t.id === "al-range-from") { state.rangeFrom = t.value; render(); }
+    else if (t.id === "al-range-to") { state.rangeTo = t.value; render(); }
+    else if (t.dataset.action === "draft-timein") { state.logDraft[t.dataset.id] = { ...state.logDraft[t.dataset.id], timeIn: t.value }; render(); }
+    else if (t.dataset.action === "draft-timeout") { state.logDraft[t.dataset.id] = { ...state.logDraft[t.dataset.id], timeOut: t.value }; render(); }
+  });
+
+  document.getElementById("al-content").addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.action === "draft-status") {
+      state.logDraft[t.dataset.id] = { ...state.logDraft[t.dataset.id], status: t.value };
+      render();
+    }
+  });
+
+  // ---------- Boot ----------
+
+  async function boot() {
+    try {
+      const [empRes, recRes] = await Promise.allSettled([
+        window.storage.get(STORAGE_EMP),
+        window.storage.get(STORAGE_REC),
+      ]);
+      if (empRes.status === "fulfilled" && empRes.value) state.employees = JSON.parse(empRes.value.value);
+      if (recRes.status === "fulfilled" && recRes.value) state.records = JSON.parse(recRes.value.value);
+    } catch (e) {
+      console.error("Load failed", e);
+    } finally {
+      state.loading = false;
+      rebuildLogDraft();
+      render();
+    }
+  }
+
+  tickClock();
+  setInterval(tickClock, 1000);
+  boot();
+})();
+</script>
